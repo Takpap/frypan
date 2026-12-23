@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>煎锅黄油</title>
+<meta name="description" content="倾斜煎锅，用最快的速度涂匀黄油">
+<style>
+  :root{
+    --bg:#ece7df; --fg:#2b2520; --sub:#6f665c; --line:#cfc6b9; --panel:#f7f3ed;
+    --pan-out-tint:#d0d2d8; --pan-in-tint:#ffffff; --pan-handle-tint:#ffffff; --pan-metal:#b9bcc2; --wood-tint:#a89a8c; --cooktop:#101012; --iron:#4a4a4e; --oil:#8f6624; --oil-pool:#8c5d14; --butter:#c9a646; --hint:#ff3d6e;
+    --howto-bg:#f7f3ed; --howto-fg:#2b2520;
+    --result-bg:#f7f3ed; --result-fg:#2b2520; --result-accent:#b5761a; --result-accent-fg:#fff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
+    touch-action:manipulation;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  button{touch-action:manipulation}
+  button:focus-visible{outline:3px solid var(--result-accent);outline-offset:2px}
+  #game{position:relative;width:100%;max-width:420px;height:100vh;height:100dvh;margin:0 auto}
+  #cv{display:block;width:100%;height:100%;touch-action:none}
+  #hud{position:absolute;left:60px;right:60px;top:calc(env(safe-area-inset-top,0px) + 14px);text-align:center;pointer-events:none}
+  #time{font-size:40px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  #prog{margin-top:4px;font-size:17px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .howto-open{touch-action:none}
+  #gyro{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:44px;height:44px;padding:0;border:0;border-radius:50%;
+    background:var(--howto-bg);color:var(--howto-fg);display:flex;align-items:center;justify-content:center;touch-action:none}
+  #gyro[aria-pressed="true"]{background:var(--result-accent);color:var(--result-accent-fg)}
+  #gyro:focus-visible{outline:3px solid var(--result-accent);outline-offset:2px}
+</style>
+  <link rel="stylesheet" href="interface.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="cv" aria-label="煎锅"></canvas>
+  <button id="gyro" type="button" aria-label="体感操作" aria-pressed="false">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="8" y="3" width="8" height="15" rx="1.5" transform="rotate(-18 12 10.5)"/>
+      <path d="M4 15a9 9 0 0 0 4.5 5.5"/><path d="M8.6 17.6l-.1 2.9 2.8-.6"/>
+      <path d="M20 9a9 9 0 0 0-4.5-5.5"/><path d="M15.4 6.4l.1-2.9-2.8.6"/>
+    </svg>
+  </button>
+  <button class="howto-open" type="button" aria-label="玩法说明" aria-haspopup="dialog"><span aria-hidden="true"></span></button>
+  <div id="hud">
+    <div id="time">0.00</div>
+    <div id="prog" aria-live="polite">1/3</div>
+  </div>
+</div>
+
+<dialog id="help" aria-labelledby="help-title">
+  <section class="instructions">
+    <h2 id="help-title">玩法说明</h2>
+    <p>倾斜煎锅，让滑动的黄油融化并覆盖整个锅底。依次完成圆形、方形和心形三口锅。第一次操作时开始计时，换锅时暂停。</p>
+    <h2>操作</h2>
+    <p>向任意方向拖动，拖得越远，锅倾斜得越厉害。电脑也可以用方向键。手机可点右上角开启体感，再倾斜手机。开启时的姿势会设为水平。</p>
+    <h2>技巧</h2>
+    <p>灰色区域还没涂到。快完成时，如果还有遗漏，两秒后会用颜色标出。可以先让黄油沿锅边滑一圈。</p>
+    <a href="https://x282665.com/games/frypan-butter/" target="_blank" rel="noopener">原版游戏</a>
+  </section>
+  <form method="dialog"><button type="submit">关闭</button></form>
+</dialog>
+
+<dialog id="result" aria-label="通关成绩">
+  <p id="r-time"></p>
+  <p id="best"></p>
+  <div class="result-buttons">
+    <button id="share" type="button">分享</button>
+    <button id="retry" type="button" autofocus>再玩一次</button>
+  </div>
+  <p id="share-status" role="status"></p>
+</dialog>
+
+<script src="vendor/three.min.js" defer></script>
+<script src="interface.js" defer></script>
+<script src="game.js" defer></script>
+</body>
+</html>
