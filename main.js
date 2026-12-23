@@ -1,13 +1,15 @@
 import { createCore } from './core.js';
+import { createAudio } from './audio.js';
 import { createFeedScene } from './scenes/feed.js';
 import { createDetailScene } from './scenes/detail.js';
 
 const ready = dy.deferFeedReady();
 
 const canvas = document.getElementById('cv');
-const core = createCore(canvas);
-const feedScene = createFeedScene(core);
-const detailScene = createDetailScene(core);
+const audio = createAudio();
+const core = createCore(canvas, audio);
+const feedScene = createFeedScene(core, audio);
+const detailScene = createDetailScene(core, audio);
 
 let currentSceneName = '';
 let currentScene = null;
@@ -73,6 +75,7 @@ function onLifecycle(state) {
   }
   const wasVisible = visible;
   visible = state.visible !== false;
+  audio.setVisible(visible);
   if (!visible) {
     stopLoop();
   } else if (!wasVisible || !rafId) {

@@ -1,13 +1,13 @@
 import { HUD_W, HUD_H, COL } from '../core.js';
 import { pointerToHudXY } from '../pointer-coordinates.js';
 
-export function createFeedScene(core) {
+export function createFeedScene(core, audio) {
   let active = false;
   let tapTiltX = 0;
   let tapTiltY = 0;
   let tapTimer = 0;
   let downPos = null;
-  let layout = { top: 140, bottom: 260, left: 40, right: 40 };
+  let layout = { top: 225, bottom: 260, left: 40, right: 40 };
 
   function updateSafeArea(safeArea) {
     if (!safeArea) return;
@@ -16,7 +16,7 @@ export function createFeedScene(core) {
     const sx = HUD_W / vw;
     const sy = HUD_H / vh;
     layout = {
-      top: Math.max(120, Math.round((safeArea.top || 0) * sy) + 28),
+      top: Math.max(220, Math.round((safeArea.top || 0) * sy) + 125),
       bottom: Math.max(240, Math.round((safeArea.bottom || 0) * sy) + 24),
       left: Math.max(36, Math.round((safeArea.left || 0) * sx) + 20),
       right: Math.max(36, Math.round((safeArea.right || 0) * sx) + 20),
@@ -25,6 +25,7 @@ export function createFeedScene(core) {
 
   function onPointerDown(e) {
     if (!active) return;
+    if (audio) audio.unlock();
     const p = pointerToHudXY(e, core.canvas, HUD_W, HUD_H);
     downPos = { id: e.pointerId, x: p.x, y: p.y };
   }
@@ -43,6 +44,7 @@ export function createFeedScene(core) {
       return;
     }
     core.startIfReady();
+    if (audio) audio.playTap();
     // Tilt toward tapped spot relative to pan center
     let dx = (p.x - HUD_W * 0.5) / (HUD_W * 0.32);
     let dy = (p.y - HUD_H * 0.48) / (HUD_H * 0.22);

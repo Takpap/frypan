@@ -65,17 +65,17 @@ const THIN_FROM = 0.05;
 const THIN_COLOR = 0.93;
 const THIN_BUMP = 0.95;
 const THIN_SIZE = 0.14;
-const ROUGH_DRY = 0.7;
-const ROUGH_FILM = 0.1;
-const ROUGH_FILM_THICK = 0.035;
-const ROUGH_POOL = 0.03;
+const ROUGH_DRY = 0.75;
+const ROUGH_FILM = 0.26;
+const ROUGH_FILM_THICK = 0.16;
+const ROUGH_POOL = 0.12;
 const FLARE = 0.1;
 const WALL_H = 0.09;
 const LIP = 0.035;
 const LIP_UP = 0.015;
 const BASE_K = 0.07;
 const BASE_H = 0.05;
-const SURF_ENV = 0.65;
+const SURF_ENV = 0.22;
 const TILE_IN = 0.55;
 const TILE_OUT = 0.9;
 const TILE_HANDLE = 0.25;
@@ -238,7 +238,7 @@ function insidePoly(x, y, pts) {
   return inside;
 }
 
-export function createCore(canvas) {
+export function createCore(canvas, audio) {
   const PANS = [
     { pts: circlePts(), handleY: 0.95 },
     { pts: roundRectPts(-0.7, -0.95, 1.4, 1.9, 0.1), handleY: 0.95 },
@@ -682,7 +682,10 @@ export function createCore(canvas) {
         nx = c.x + ux * CELL * WALL_GAP;
         ny = c.y + uy * CELL * WALL_GAP;
         const vn = p.vx * ux + p.vy * uy;
-        if (vn < 0) { p.vx -= (1 + BOUNCE) * vn * ux; p.vy -= (1 + BOUNCE) * vn * uy; }
+        if (vn < 0) {
+          p.vx -= (1 + BOUNCE) * vn * ux; p.vy -= (1 + BOUNCE) * vn * uy;
+          if (audio && state === 'playing' && vn < -0.8) audio.bump(Math.min(1, -vn / 3));
+        }
         if (!insideAt(nx, ny)) { nx = p.x; ny = p.y; }
       }
       p.x = nx; p.y = ny;
@@ -769,6 +772,10 @@ export function createCore(canvas) {
     fxSwitched = false;
     fxFromX = tiltX;
     fxFromY = tiltY;
+    if (audio) {
+      audio.setSizzle(false, 0);
+      audio.playClear();
+    }
   }
 
   function thinAmount() {
@@ -925,10 +932,17 @@ export function createCore(canvas) {
       acc += dt;
       while (acc >= STEP) { stepDrops(STEP); acc -= STEP; }
       drops.forEach((d, i) => wet(before[i][0], before[i][1], d.x, d.y));
+      if (audio && drops.length > 0) {
+        const spd = Math.hypot(drops[0].vx, drops[0].vy);
+        audio.setSizzle(true, Math.min(1, spd / 2.2));
+      }
       if (!hintSince && painted / pan().insideCount >= HINT_FROM) hintSince = performance.now();
       if (painted >= pan().insideCount) panDone();
     } else if (state === 'clear' || state === 'over') {
+      if (audio) audio.setSizzle(false, 0);
       updateFx(dt);
+    } else if (audio) {
+      audio.setSizzle(false, 0);
     }
   }
 

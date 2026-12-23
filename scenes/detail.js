@@ -3,18 +3,18 @@ import { pointerToHudXY, hitRect } from '../pointer-coordinates.js';
 
 const DRAG_FULL = 140; // in HUD_W=720 coordinate space
 
-export function createDetailScene(core) {
+export function createDetailScene(core, audio) {
   let active = false;
   let drag = null;
-  let layout = { top: 220, bottom: 100, left: 36, right: 36 };
+  let layout = { top: 245, bottom: 100, left: 36, right: 36 };
   let resetBtnRect = null;
   let retryBtnRect = null;
 
   function computeRects() {
     resetBtnRect = {
-      x: HUD_W - layout.right - 120,
-      y: layout.top + 4,
-      w: 120,
+      x: HUD_W - layout.right - 132,
+      y: layout.top + 8,
+      w: 132,
       h: 88,
     };
     retryBtnRect = {
@@ -35,7 +35,7 @@ export function createDetailScene(core) {
     const sx = HUD_W / vw;
     const sy = HUD_H / vh;
     layout = {
-      top: Math.max(210, Math.round((safeArea.top || 0) * sy) + 120),
+      top: Math.max(240, Math.round((safeArea.top || 0) * sy) + 140),
       bottom: Math.max(80, Math.round((safeArea.bottom || 0) * sy) + 24),
       left: Math.max(32, Math.round((safeArea.left || 0) * sx) + 16),
       right: Math.max(32, Math.round((safeArea.right || 0) * sx) + 16),
@@ -45,17 +45,20 @@ export function createDetailScene(core) {
 
   function onPointerDown(e) {
     if (!active) return;
+    if (audio) audio.unlock();
     const p = pointerToHudXY(e, core.canvas, HUD_W, HUD_H);
     const snap = core.getSnapshot();
 
     if (snap.showResultCard) {
       if (hitRect(p.x, p.y, retryBtnRect)) {
+        if (audio) audio.playTap();
         core.reset();
       }
       return;
     }
 
     if (hitRect(p.x, p.y, resetBtnRect)) {
+      if (audio) audio.playTap();
       drag = null;
       core.reset();
       return;
@@ -63,6 +66,7 @@ export function createDetailScene(core) {
 
     if (drag || snap.state === 'over') return;
     drag = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
+    if (snap.state === 'ready' && audio) audio.playTap();
     core.startIfReady();
   }
 
@@ -124,17 +128,44 @@ export function createDetailScene(core) {
     const pct = Math.round(snap.progress * 100);
     ctx.fillText(`${snap.panIdx + 1}/${snap.panCount} ${snap.panName} · ${pct}%`, HUD_W / 2, topY + 86);
 
-    // Reset button (top-right inside safe area)
+    // Reset pill button (sleek icon + label, >=88px hit rect)
     if (resetBtnRect && !snap.showResultCard) {
-      ctx.fillStyle = 'rgba(247, 243, 237, 0.9)';
+      const bx = resetBtnRect.x;
+      const by = resetBtnRect.y + 12;
+      const bw = resetBtnRect.w;
+      const bh = 64;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 252, 247, 0.92)';
+      ctx.strokeStyle = 'rgba(180, 166, 148, 0.75)';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(resetBtnRect.x, resetBtnRect.y, resetBtnRect.w, resetBtnRect.h, 22);
-      else ctx.rect(resetBtnRect.x, resetBtnRect.y, resetBtnRect.w, resetBtnRect.h);
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 32);
+      else ctx.rect(bx, by, bw, bh);
       ctx.fill();
-      ctx.fillStyle = COL.fg;
-      ctx.font = '600 28px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.stroke();
+
+      // Draw crisp circular refresh icon
+      const icx = bx + 36;
+      const icy = by + bh / 2;
+      const ir = 12;
+      ctx.strokeStyle = '#4a4036';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(icx, icy, ir, -Math.PI * 0.65, Math.PI * 0.95);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(icx - 2, icy - ir - 5);
+      ctx.lineTo(icx + 5, icy - ir + 1);
+      ctx.lineTo(icx - 3, icy - ir + 5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#3d342c';
+      ctx.font = '600 26px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('重来', resetBtnRect.x + resetBtnRect.w / 2, resetBtnRect.y + resetBtnRect.h / 2);
+      ctx.fillText('重来', bx + 58, icy + 1);
+      ctx.restore();
     }
 
     // Bottom drag hint when ready
