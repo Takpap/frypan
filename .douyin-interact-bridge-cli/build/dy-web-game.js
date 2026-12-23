@@ -21315,17 +21315,17 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
   var THIN_COLOR = 0.93;
   var THIN_BUMP = 0.95;
   var THIN_SIZE = 0.14;
-  var ROUGH_DRY = 0.7;
-  var ROUGH_FILM = 0.1;
-  var ROUGH_FILM_THICK = 0.035;
-  var ROUGH_POOL = 0.03;
+  var ROUGH_DRY = 0.75;
+  var ROUGH_FILM = 0.26;
+  var ROUGH_FILM_THICK = 0.16;
+  var ROUGH_POOL = 0.12;
   var FLARE = 0.1;
   var WALL_H = 0.09;
   var LIP = 0.035;
   var LIP_UP = 0.015;
   var BASE_K = 0.07;
   var BASE_H = 0.05;
-  var SURF_ENV = 0.65;
+  var SURF_ENV = 0.22;
   var TILE_IN = 0.55;
   var TILE_OUT = 0.9;
   var TILE_HANDLE = 0.25;
@@ -21481,7 +21481,7 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
     }
     return inside;
   }
-  function createCore(canvas2) {
+  function createCore(canvas2, audio2) {
     const PANS = [
       { pts: circlePts(), handleY: 0.95 },
       { pts: roundRectPts(-0.7, -0.95, 1.4, 1.9, 0.1), handleY: 0.95 },
@@ -21923,6 +21923,7 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
           if (vn < 0) {
             p.vx -= (1 + BOUNCE) * vn * ux;
             p.vy -= (1 + BOUNCE) * vn * uy;
+            if (audio2 && state === "playing" && vn < -0.8) audio2.bump(Math.min(1, -vn / 3));
           }
           if (!insideAt(nx, ny)) {
             nx = p.x;
@@ -22013,6 +22014,10 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
       fxSwitched = false;
       fxFromX = tiltX;
       fxFromY = tiltY;
+      if (audio2) {
+        audio2.setSizzle(false, 0);
+        audio2.playClear();
+      }
     }
     function thinAmount() {
       const prog = Math.min(1, painted / pan().insideCount);
@@ -22166,10 +22171,17 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
           acc -= STEP;
         }
         drops.forEach((d, i) => wet(before[i][0], before[i][1], d.x, d.y));
+        if (audio2 && drops.length > 0) {
+          const spd = Math.hypot(drops[0].vx, drops[0].vy);
+          audio2.setSizzle(true, Math.min(1, spd / 2.2));
+        }
         if (!hintSince && painted / pan().insideCount >= HINT_FROM) hintSince = __douyinInteractBridgeWin.performance.now();
         if (painted >= pan().insideCount) panDone();
       } else if (state === "clear" || state === "over") {
+        if (audio2) audio2.setSizzle(false, 0);
         updateFx(dt);
+      } else if (audio2) {
+        audio2.setSizzle(false, 0);
       }
     }
     function render(drawHudFn) {
@@ -22249,6 +22261,132 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
       dispose
     };
   }
+  function createPool(src, size) {
+    const slots = [];
+    for (let i = 0; i < size; i++) {
+      const a = new __douyinInteractBridgeWin.Audio(src);
+      slots.push(a);
+    }
+    let idx = 0;
+    return {
+      play(volume = 0.7) {
+        const a = slots[idx];
+        idx = (idx + 1) % slots.length;
+        try {
+          a.volume = volume;
+          a.currentTime = 0;
+          const p = a.play();
+          if (p && typeof p.catch === "function") p.catch(() => {
+          });
+        } catch (_) {
+        }
+      },
+      pauseAll() {
+        for (const a of slots) {
+          try {
+            a.pause();
+          } catch (_) {
+          }
+        }
+      }
+    };
+  }
+  function createAudio() {
+    const tapPool = createPool("./assets/sfx_tap.mp3", 3);
+    const clearPool = createPool("./assets/sfx_clear.mp3", 2);
+    const sizzle = new __douyinInteractBridgeWin.Audio("./assets/sfx_sizzle.mp3");
+    sizzle.loop = true;
+    sizzle.volume = 0;
+    let unlocked = false;
+    let visible2 = true;
+    let sizzleWanted = false;
+    let sizzleVol = 0;
+    function unlock() {
+      if (unlocked) return;
+      unlocked = true;
+      if (visible2 && sizzleWanted) {
+        try {
+          sizzle.volume = sizzleVol;
+          const p = sizzle.play();
+          if (p && typeof p.catch === "function") p.catch(() => {
+          });
+        } catch (_) {
+        }
+      }
+    }
+    let lastBuzz = 0;
+    function buzz(type = "light", gap = 90) {
+      if (!visible2) return;
+      const now = __douyinInteractBridgeWin.performance.now();
+      if (now - lastBuzz < gap) return;
+      lastBuzz = now;
+      try {
+        if (typeof __douyinInteractBridgeWin.dy !== "undefined" && typeof __douyinInteractBridgeWin.dy.vibrateShort === "function") __douyinInteractBridgeWin.dy.vibrateShort({ type });
+      } catch (_) {
+      }
+    }
+    function playTap() {
+      if (!visible2) return;
+      unlock();
+      tapPool.play(0.55);
+      buzz("light", 60);
+    }
+    function bump(strength) {
+      buzz(strength > 0.6 ? "medium" : "light", 140);
+    }
+    function playClear() {
+      if (!visible2) return;
+      unlock();
+      clearPool.play(0.75);
+      buzz("heavy", 0);
+      (0, __douyinInteractBridgeWin.setTimeout)(() => buzz("medium", 0), 160);
+    }
+    function setSizzle(active, intensity = 0.5) {
+      sizzleWanted = !!active;
+      sizzleVol = active ? Math.max(0.08, Math.min(0.42, 0.1 + intensity * 0.32)) : 0;
+      if (!visible2 || !unlocked) return;
+      try {
+        if (sizzleWanted) {
+          sizzle.volume = sizzleVol;
+          if (sizzle.paused) {
+            const p = sizzle.play();
+            if (p && typeof p.catch === "function") p.catch(() => {
+            });
+          }
+        } else if (!sizzle.paused) {
+          sizzle.pause();
+        }
+      } catch (_) {
+      }
+    }
+    function setVisible(v) {
+      visible2 = !!v;
+      if (!visible2) {
+        tapPool.pauseAll();
+        clearPool.pauseAll();
+        try {
+          if (!sizzle.paused) sizzle.pause();
+        } catch (_) {
+        }
+      } else if (unlocked && sizzleWanted) {
+        try {
+          sizzle.volume = sizzleVol;
+          const p = sizzle.play();
+          if (p && typeof p.catch === "function") p.catch(() => {
+          });
+        } catch (_) {
+        }
+      }
+    }
+    return {
+      unlock,
+      playTap,
+      playClear,
+      bump,
+      setSizzle,
+      setVisible
+    };
+  }
   function pointerToCanvasUV(e, canvas2) {
     if (typeof e.canvasX === "number" && typeof e.canvasY === "number" && canvas2.width > 0 && canvas2.height > 0) {
       return {
@@ -22275,13 +22413,13 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
   function hitRect(x, y, r) {
     return !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   }
-  function createFeedScene(core2) {
+  function createFeedScene(core2, audio2) {
     let active = false;
     let tapTiltX = 0;
     let tapTiltY = 0;
     let tapTimer = 0;
     let downPos = null;
-    let layout = { top: 140, bottom: 260, left: 40, right: 40 };
+    let layout = { top: 225, bottom: 260, left: 40, right: 40 };
     function updateSafeArea(safeArea) {
       if (!safeArea) return;
       const vw = Math.max(1, __douyinInteractBridgeWin.window.innerWidth || HUD_W);
@@ -22289,7 +22427,7 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
       const sx = HUD_W / vw;
       const sy = HUD_H / vh;
       layout = {
-        top: Math.max(120, Math.round((safeArea.top || 0) * sy) + 28),
+        top: Math.max(220, Math.round((safeArea.top || 0) * sy) + 125),
         bottom: Math.max(240, Math.round((safeArea.bottom || 0) * sy) + 24),
         left: Math.max(36, Math.round((safeArea.left || 0) * sx) + 20),
         right: Math.max(36, Math.round((safeArea.right || 0) * sx) + 20)
@@ -22297,6 +22435,7 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
     }
     function onPointerDown(e) {
       if (!active) return;
+      if (audio2) audio2.unlock();
       const p = pointerToHudXY(e, core2.canvas, HUD_W, HUD_H);
       downPos = { id: e.pointerId, x: p.x, y: p.y };
     }
@@ -22312,6 +22451,7 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
         return;
       }
       core2.startIfReady();
+      if (audio2) audio2.playTap();
       let dx = (p.x - HUD_W * 0.5) / (HUD_W * 0.32);
       let dy2 = (p.y - HUD_H * 0.48) / (HUD_H * 0.22);
       const m = Math.hypot(dx, dy2);
@@ -22393,17 +22533,17 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
     };
   }
   var DRAG_FULL = 140;
-  function createDetailScene(core2) {
+  function createDetailScene(core2, audio2) {
     let active = false;
     let drag = null;
-    let layout = { top: 220, bottom: 100, left: 36, right: 36 };
+    let layout = { top: 245, bottom: 100, left: 36, right: 36 };
     let resetBtnRect = null;
     let retryBtnRect = null;
     function computeRects() {
       resetBtnRect = {
-        x: HUD_W - layout.right - 120,
-        y: layout.top + 4,
-        w: 120,
+        x: HUD_W - layout.right - 132,
+        y: layout.top + 8,
+        w: 132,
         h: 88
       };
       retryBtnRect = {
@@ -22423,7 +22563,7 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
       const sx = HUD_W / vw;
       const sy = HUD_H / vh;
       layout = {
-        top: Math.max(210, Math.round((safeArea.top || 0) * sy) + 120),
+        top: Math.max(240, Math.round((safeArea.top || 0) * sy) + 140),
         bottom: Math.max(80, Math.round((safeArea.bottom || 0) * sy) + 24),
         left: Math.max(32, Math.round((safeArea.left || 0) * sx) + 16),
         right: Math.max(32, Math.round((safeArea.right || 0) * sx) + 16)
@@ -22432,21 +22572,25 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
     }
     function onPointerDown(e) {
       if (!active) return;
+      if (audio2) audio2.unlock();
       const p = pointerToHudXY(e, core2.canvas, HUD_W, HUD_H);
       const snap = core2.getSnapshot();
       if (snap.showResultCard) {
         if (hitRect(p.x, p.y, retryBtnRect)) {
+          if (audio2) audio2.playTap();
           core2.reset();
         }
         return;
       }
       if (hitRect(p.x, p.y, resetBtnRect)) {
+        if (audio2) audio2.playTap();
         drag = null;
         core2.reset();
         return;
       }
       if (drag || snap.state === "over") return;
       drag = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
+      if (snap.state === "ready" && audio2) audio2.playTap();
       core2.startIfReady();
     }
     function onPointerMove(e) {
@@ -22497,15 +22641,39 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
       const pct = Math.round(snap.progress * 100);
       ctx.fillText(`${snap.panIdx + 1}/${snap.panCount} ${snap.panName} \xB7 ${pct}%`, HUD_W / 2, topY + 86);
       if (resetBtnRect && !snap.showResultCard) {
-        ctx.fillStyle = "rgba(247, 243, 237, 0.9)";
+        const bx = resetBtnRect.x;
+        const by = resetBtnRect.y + 12;
+        const bw = resetBtnRect.w;
+        const bh = 64;
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 252, 247, 0.92)";
+        ctx.strokeStyle = "rgba(180, 166, 148, 0.75)";
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(resetBtnRect.x, resetBtnRect.y, resetBtnRect.w, resetBtnRect.h, 22);
-        else ctx.rect(resetBtnRect.x, resetBtnRect.y, resetBtnRect.w, resetBtnRect.h);
+        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 32);
+        else ctx.rect(bx, by, bw, bh);
         ctx.fill();
-        ctx.fillStyle = COL.fg;
-        ctx.font = '600 28px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.stroke();
+        const icx = bx + 36;
+        const icy = by + bh / 2;
+        const ir = 12;
+        ctx.strokeStyle = "#4a4036";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(icx, icy, ir, -Math.PI * 0.65, Math.PI * 0.95);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(icx - 2, icy - ir - 5);
+        ctx.lineTo(icx + 5, icy - ir + 1);
+        ctx.lineTo(icx - 3, icy - ir + 5);
+        ctx.stroke();
+        ctx.fillStyle = "#3d342c";
+        ctx.font = '600 26px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.fillText("\u91CD\u6765", resetBtnRect.x + resetBtnRect.w / 2, resetBtnRect.y + resetBtnRect.h / 2);
+        ctx.fillText("\u91CD\u6765", bx + 58, icy + 1);
+        ctx.restore();
       }
       if (snap.state === "ready") {
         const hintY = HUD_H - layout.bottom - 56;
@@ -22571,9 +22739,10 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
   }
   var ready = __douyinInteractBridgeWin.dy.deferFeedReady();
   var canvas = __douyinInteractBridgeWin.document.getElementById("cv");
-  var core = createCore(canvas);
-  var feedScene = createFeedScene(core);
-  var detailScene = createDetailScene(core);
+  var audio = createAudio();
+  var core = createCore(canvas, audio);
+  var feedScene = createFeedScene(core, audio);
+  var detailScene = createDetailScene(core, audio);
   var currentSceneName = "";
   var currentScene = null;
   var visible = true;
@@ -22632,6 +22801,7 @@ var __douyinInteractBridgeRun = function (__douyinInteractBridgeWin) {
     }
     const wasVisible = visible;
     visible = state.visible !== false;
+    audio.setVisible(visible);
     if (!visible) {
       stopLoop();
     } else if (!wasVisible || !rafId) {

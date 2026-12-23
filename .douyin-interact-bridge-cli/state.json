@@ -3,12 +3,12 @@
  "app_id": "tte6cb907679e03f3221",
  "last_upload": {
   "platform": "mobile",
-  "version": "0.0.2",
-  "package_uri": "tos-cn-i-bgurc648h6/80e042547d80464db9edfeebb34307fe.zip",
-  "package_path": "D:\\playground\\frypan\\.douyin-interact-bridge-cli\\uploads\\douyin-interact-bridge-872690566.zip",
-  "package_sha256": "89338e726148eb2d0f6575ba213b1f118c92121bd7de391d606de3fe49691c24",
-  "code_sha256": "9a61f4e0326a05d07bdeea602c676a90ed0c449d59a6a1c1d5e165f5da8197d7",
+  "version": "0.0.7",
+  "package_uri": "tos-cn-i-bgurc648h6/e96e739d25cf497aaad804352e6efa07.zip",
+  "package_path": "D:\\playground\\frypan\\.douyin-interact-bridge-cli\\uploads\\douyin-interact-bridge-1195157680.zip",
+  "package_sha256": "9290ed2dfe58778bed3d8af53eabbc53c44f978674d1765ef3b3db8b2ab08c0e",
+  "code_sha256": "184acdeecf9799a2203e4ff81efd91e13d6253cc719059046ce7f3adc4af95ff",
   "language_policy_version": 1,
-  "at": "2026-12-23T07:12:31Z"
+  "at": "2026-12-23T07:41:03Z"
  }
 }
