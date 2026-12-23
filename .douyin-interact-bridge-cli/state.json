@@ -1,0 +1,14 @@
+{
+ "task_id": "7722350670522780456",
+ "app_id": "tte6cb907679e03f3221",
+ "last_upload": {
+  "platform": "mobile",
+  "version": "0.0.2",
+  "package_uri": "tos-cn-i-bgurc648h6/80e042547d80464db9edfeebb34307fe.zip",
+  "package_path": "D:\\playground\\frypan\\.douyin-interact-bridge-cli\\uploads\\douyin-interact-bridge-872690566.zip",
+  "package_sha256": "89338e726148eb2d0f6575ba213b1f118c92121bd7de391d606de3fe49691c24",
+  "code_sha256": "9a61f4e0326a05d07bdeea602c676a90ed0c449d59a6a1c1d5e165f5da8197d7",
+  "language_policy_version": 1,
+  "at": "2026-12-23T07:12:31Z"
+ }
+}

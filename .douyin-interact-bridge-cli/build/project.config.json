@@ -1,0 +1,11 @@
+{
+  "appid": "tte6cb907679e03f3221",
+  "compileType": "game",
+  "projectname": "煎锅黄油",
+  "setting": {
+    "es6": false,
+    "minified": false,
+    "postcss": false,
+    "urlCheck": false
+  }
+}

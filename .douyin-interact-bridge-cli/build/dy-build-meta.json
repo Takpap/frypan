@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "built_at": "2026-12-23T07:12:25Z",
+  "kind": "h5",
+  "engine": "h5-threejs",
+  "cli_version": "1.2.2",
+  "cli_channel": "release",
+  "cli_commit": "1344217",
+  "sdk_version": "3.0.0",
+  "sdk_sha256": "2e3875a00cd2",
+  "h5_adapter_version": "0.1.0",
+  "h5_adapter_sha256": "65574020b5ab",
+  "skill_version": "1.2.2",
+  "skill_min_version": "1.1.0",
+  "check_rules_version": 1,
+  "language_policy_version": 1
+}
